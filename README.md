@@ -1,65 +1,62 @@
 # fhir-validator-web
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-000?style=flat-square&logo=flask&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![HL7 FHIR](https://img.shields.io/badge/HL7%20FHIR-R4-E11D48?style=flat-square)](https://hl7.org/fhir/R4/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Web-based HL7 FHIR data validator with support for Japanese Implementation Guides.
+Web UI and Flask API for validating HL7 FHIR R4 resources (JSON & XML) against Japanese Implementation Guides (**JP-Core**, **JPFHIR Terminology**, and **JP-eCSCLINS**).
 
 ## Features
 
-- Validate FHIR resources against standard and custom profiles
-- Support for Japanese FHIR IGs: JP-Core, JP-FHIR Terminology, JP-eCSCLINS
-- Web UI for easy resource validation
-- REST API for programmatic access
-- Docker deployment
+- **Official HL7 FHIR Validator Integration** — Wraps `validator_cli.jar` via Flask (`/api/validate`) for standards-compliant validation.
+- **Japanese IG Bundle Support** — Pre-configured for `jp-core.r4-1.1.2-clins.tgz`, `jpfhir-terminology.r4-1.3.0.tgz`, and `jp-eCSCLINS.r4-1.10.0.tgz`.
+- **Multi-Language Diagnostics** — Supports `en` (`en-US`), `ja` (`ja-JP`), and `vi` validation output formatting.
+- **Zero-Build Web Frontend** — Lightweight static HTML/JS/CSS validator interface served directly by Flask.
 
-## Supported Implementation Guides
+## Architecture
 
-| IG | Description |
-|----|-------------|
-| JP-Core | Japan Core FHIR profiles |
-| JP-FHIR Terminology | Japanese medical terminology |
-| JP-eCSCLINS | Clinical information sharing |
+```mermaid
+flowchart LR
+  UI[frontend/index.html + script.js] -->|POST /api/validate| Flask[backend/app.py - Flask + CORS]
+  Flask -->|Write payload| Target[/app/targets/input_data.json]
+  Flask -->|Subprocess| JAR[validator_cli.jar]
+  IGs[(validator-data/packages/ JP-Core + JPFHIR + eCSCLINS)] --> JAR
+  JAR -->|OperationOutcome JSON/Logs| Flask --> UI
+```
 
-## Tech Stack
+## Project Structure
 
-- **Backend**: Python Flask
-- **Validator**: HL7 FHIR Validator CLI (Java)
-- **Frontend**: HTML/CSS/JavaScript
-- **Deployment**: Docker
+```text
+fhir-validator-web/
+├── backend/
+│   ├── app.py               # Flask server exposing / and /api/validate
+│   └── requirements.txt     # Flask & Flask-Cors dependencies
+├── frontend/
+│   ├── index.html           # Interactive validator UI
+│   ├── script.js            # Payload submission & issue rendering
+│   └── style.css            # Stylesheet
+├── validator-data/          # Pre-staged HL7 base & JP-Core IG packages
+└── Dockerfile               # Containerized runtime with Java + Python
+```
 
-## Prerequisites
+## Quick Start
 
-- Python 3.8+
-- Java 17+ (for FHIR Validator CLI; the Docker image includes the required Java runtime)
-
-## Getting Started
-
-The recommended way to run the application locally is via Docker, which sets up
-the expected directory layout (including `/app/validator-data`) for you.
+### Using Docker
 
 ```bash
 docker build -t fhir-validator-web .
 docker run -p 5000:5000 fhir-validator-web
 ```
 
-### Running the backend without Docker (development only)
-
-If you want to run the backend directly on your host (for example, when
-developing), you can do:
+### Local Development
 
 ```bash
-cd backend
-pip install -r requirements.txt
-python app.py
+pip install -r backend/requirements.txt
+python backend/app.py
 ```
 
-Note: The backend currently expects its application root to be `/app` and
-resolves the `validator-data/` directory relative to that path, mirroring the
-Docker container layout. To run it reliably outside Docker, ensure that this
-directory structure and required data are available on your system, or prefer
-using the Docker-based workflow above.
+Open `http://localhost:5000` in your browser and paste a FHIR R4 JSON or XML resource to validate.
 
 ## License
 
